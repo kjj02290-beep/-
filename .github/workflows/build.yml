@@ -1,14 +1,20 @@
-name: Build Enchant Stone mod
+
+name: Build mod
 
 on:
   push:
+    branches: [ main, master ]
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out this repository
+      - name: Check out source
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -17,29 +23,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Download the official Forge 1.20.1 MDK
-        run: |
-          curl -fsSL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-mdk.zip
-          mkdir project
-          unzip -q mdk.zip -d project
+      - name: Set up Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
 
-      - name: Put this mod's sources into the MDK project
-        run: |
-          rm -rf project/src
-          cp -r src project/src
-          cd project
-          sed -i 's/^mod_id=.*/mod_id=enchantstone/' gradle.properties
-          sed -i 's/^mod_name=.*/mod_name=Enchant Stone/' gradle.properties
-          sed -i 's/^mod_group_id=.*/mod_group_id=com.example.enchantstone/' gradle.properties
-          sed -i "s/base.archivesName = 'examplemod'/base.archivesName = 'enchantstone-1.20.1'/" build.gradle
-          chmod +x gradlew
+      - name: Build mod
+        run: gradle --no-daemon clean build
 
-      - name: Build the jar
-        working-directory: project
-        run: ./gradlew build --no-daemon
-
-      - name: Upload the jar
+      - name: Upload built mod
         uses: actions/upload-artifact@v4
+        with:
+          name: handson-mns-compat
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+
         with:
           name: enchantstone-jar
           path: project/build/libs/*.jar
